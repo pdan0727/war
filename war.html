@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>⚔️ War – Card Game</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* ── TABLE FELT ── */
+    body {
+      min-height: 100vh;
+      background: radial-gradient(ellipse at 50% 40%, #2e7d4f 0%, #1b5e35 55%, #0e3a1f 100%);
+      font-family: Georgia, 'Times New Roman', serif;
+      color: #f0e6c8;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      user-select: none;
+    }
+
+    /* ── TITLE ── */
+    #title-bar {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 18px 30px 8px;
+    }
+    #title-bar h1 {
+      font-size: clamp(1.6rem, 4vw, 2.4rem);
+      letter-spacing: 6px;
+      text-transform: uppercase;
+      color: #f5d87a;
+      text-shadow: 0 2px 8px rgba(0,0,0,.6);
+    }
+
+    /* ══════════════════════════════════
+       START SCREEN
+    ══════════════════════════════════ */
+    #start-screen {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 22px;
+      padding: 40px 20px;
+      flex: 1;
+      justify-content: center;
+    }
+    #start-screen p {
+      color: #c8dcc0;
+      font-size: 1.05rem;
+      text-align: center;
+      max-width: 380px;
+      line-height: 1.65;
+    }
+    .rules-box {
+      background: rgba(0,0,0,.25);
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 12px;
+      padding: 18px 24px;
+      max-width: 420px;
+      font-size: .9rem;
+      color: #c8dcc0;
+      line-height: 1.7;
+    }
+    .rules-box strong { color: #f5d87a; }
+    .mode-btn {
+      padding: 14px 44px;
+      font-size: 1.1rem;
+      font-family: Georgia, serif;
+      background: linear-gradient(135deg, #c9a430, #e8c440);
+      color: #1a1200;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      letter-spacing: 1px;
+      box-shadow: 0 4px 14px rgba(0,0,0,.4);
+      transition: transform .12s, box-shadow .12s;
+      width: 280px;
+    }
+    .mode-btn:hover { transform: translateY(-3px); box-shadow: 0 7px 20px rgba(0,0,0,.5); }
+    .mode-btn:active { transform: translateY(0); }
+
+    /* ══════════════════════════════════
+       GAME SCREEN
+    ══════════════════════════════════ */
+    #game-screen {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      max-width: 720px;
+      padding: 10px 16px 20px;
+      gap: 10px;
+    }
+
+    /* ── PLAYER STRIPS ── */
+    .player-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 12px 20px;
+      background: rgba(0,0,0,.22);
+      border: 1px solid rgba(255,255,255,.1);
+      border-radius: 14px;
+    }
+    .player-info { min-width: 120px; }
+    .player-name {
+      font-size: 1.15rem;
+      font-weight: bold;
+      color: #f5d87a;
+      letter-spacing: .5px;
+    }
+    .card-count {
+      font-size: .82rem;
+      color: #9db;
+      margin-top: 3px;
+    }
+    .progress-bar-wrap {
+      flex: 1;
+      margin: 0 18px;
+      height: 8px;
+      background: rgba(0,0,0,.3);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #c9a430, #f5d87a);
+      border-radius: 6px;
+      transition: width .4s ease;
+    }
+
+    /* ── DECK STACK VISUAL ── */
+    .deck-wrap {
+      position: relative;
+      width: 72px;
+      height: 100px;
+      flex-shrink: 0;
+    }
+    .deck-wrap .deck-ghost {
+      position: absolute;
+      border-radius: 7px;
+      background: linear-gradient(135deg, #1c1c8c 0%, #3a3acc 50%, #1c1c8c 100%);
+      background-image:
+        repeating-linear-gradient(45deg,rgba(255,255,255,.06) 0,rgba(255,255,255,.06) 2px,transparent 2px,transparent 9px),
+        linear-gradient(135deg,#1c1c8c 0%,#3a3acc 50%,#1c1c8c 100%);
+      border: 1.5px solid #7070ee;
+      width: 72px; height: 100px;
+    }
+    .empty-deck {
+      width: 72px; height: 100px;
+      border: 2px dashed rgba(255,255,255,.2);
+      border-radius: 7px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: .72rem; color: rgba(255,255,255,.3);
+    }
+
+    /* ══════════════════════════════════
+       BATTLE ZONE
+    ══════════════════════════════════ */
+    #battle-zone {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 30px;
+      width: 100%;
+      min-height: 160px;
+      padding: 16px 20px;
+      background: rgba(0,0,0,.18);
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 14px;
+      position: relative;
+    }
+    .battle-slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      min-width: 90px;
+    }
+    .battle-label {
+      font-size: .8rem;
+      color: #9db;
+      min-height: 18px;
+      text-align: center;
+    }
+    #vs-marker {
+      font-size: 1.8rem;
+      font-weight: bold;
+      color: #f5d87a;
+      text-shadow: 0 2px 6px rgba(0,0,0,.5);
+      letter-spacing: 2px;
+      flex-shrink: 0;
+    }
+
+    /* ══════════════════════════════════
+       WAR ZONE
+    ══════════════════════════════════ */
+    #war-zone {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 14px 18px;
+      background: rgba(160,0,0,.2);
+      border: 2px solid rgba(200,40,40,.55);
+      border-radius: 14px;
+    }
+    #war-banner {
+      font-size: 1.55rem;
+      font-weight: bold;
+      color: #ff6060;
+      letter-spacing: 4px;
+      text-shadow: 0 2px 8px rgba(0,0,0,.5);
+      animation: warPulse 0.7s ease-in-out infinite alternate;
+    }
+    @keyframes warPulse {
+      from { text-shadow: 0 0 8px rgba(255,60,60,.4); }
+      to   { text-shadow: 0 0 20px rgba(255,60,60,.9); }
+    }
+    .war-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 30px;
+      justify-content: center;
+    }
+    .war-player-cards {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .war-player-label { font-size: .78rem; color: #ff9999; }
+    .war-cards-row { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; justify-content: center; }
+
+    /* ══════════════════════════════════
+       PLAYING CARDS
+    ══════════════════════════════════ */
+    .card {
+      width: 82px;
+      height: 112px;
+      background: #fff;
+      border-radius: 8px;
+      border: 1.5px solid #c8c8c8;
+      box-shadow: 2px 3px 10px rgba(0,0,0,.35);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 6px 7px;
+      position: relative;
+      font-family: Georgia, serif;
+      flex-shrink: 0;
+    }
+    .card.red  { color: #cc0000; }
+    .card.black { color: #111; }
+    .card-corner-top { font-size: .85rem; font-weight: bold; line-height: 1.1; }
+    .card-corner-bot { font-size: .85rem; font-weight: bold; line-height: 1.1; transform: rotate(180deg); align-self: flex-end; }
+    .card-center { font-size: 1.9rem; text-align: center; align-self: center; line-height: 1; }
+    /* face-down */
+    .card.facedown {
+      background:
+        repeating-linear-gradient(45deg,rgba(255,255,255,.05) 0,rgba(255,255,255,.05) 2px,transparent 2px,transparent 10px),
+        linear-gradient(135deg,#1c1c8c 0%,#3a3acc 50%,#1c1c8c 100%);
+      border-color: #7070ee;
+    }
+    /* mini war cards */
+    .card.mini {
+      width: 52px;
+      height: 72px;
+      padding: 4px 5px;
+    }
+    .card.mini .card-corner-top { font-size: .7rem; }
+    .card.mini .card-corner-bot { font-size: .7rem; }
+    .card.mini .card-center { font-size: 1.25rem; }
+
+    /* glow on winner */
+    .winner-glow { box-shadow: 0 0 18px 4px gold, 2px 3px 10px rgba(0,0,0,.35) !important; }
+
+    /* ── Animations ── */
+    @keyframes slideFromTop {
+      from { transform: translateY(-60px); opacity: 0; }
+      to   { transform: translateY(0);     opacity: 1; }
+    }
+    @keyframes slideFromBot {
+      from { transform: translateY(60px);  opacity: 0; }
+      to   { transform: translateY(0);     opacity: 1; }
+    }
+    .anim-from-top { animation: slideFromTop .3s ease-out forwards; }
+    .anim-from-bot { animation: slideFromBot .3s ease-out forwards; }
+
+    /* ══════════════════════════════════
+       STATUS & CONTROLS
+    ══════════════════════════════════ */
+    #status-bar {
+      min-height: 36px;
+      font-size: 1.05rem;
+      color: #f5d87a;
+      text-align: center;
+      text-shadow: 0 1px 4px rgba(0,0,0,.5);
+      padding: 4px 10px;
+    }
+    #controls {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .btn {
+      padding: 11px 28px;
+      font-size: 1rem;
+      font-family: Georgia, serif;
+      border: none;
+      border-radius: 9px;
+      cursor: pointer;
+      letter-spacing: .5px;
+      box-shadow: 0 4px 12px rgba(0,0,0,.35);
+      transition: transform .12s, box-shadow .12s, opacity .15s;
+    }
+    .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,.45); }
+    .btn:active:not(:disabled) { transform: translateY(0); }
+    .btn:disabled { opacity: .45; cursor: default; }
+    .btn-gold  { background: linear-gradient(135deg,#c9a430,#e8c440); color: #1a1200; }
+    .btn-grey  { background: #4a4a4a; color: #e0e0e0; }
+    .btn-red   { background: linear-gradient(135deg,#8b0000,#cc2222); color: #fff; }
+
+    /* ══════════════════════════════════
+       GAME-OVER OVERLAY
+    ══════════════════════════════════ */
+    #game-over-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,.78);
+      justify-content: center;
+      align-items: center;
+      z-index: 999;
+      animation: fadeIn .35s ease;
+    }
+    @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+    .game-over-box {
+      background: radial-gradient(ellipse at 50% 0%, #2e7d4f, #0e3a1f 90%);
+      border: 2.5px solid #c9a430;
+      border-radius: 20px;
+      padding: 44px 60px;
+      text-align: center;
+      box-shadow: 0 10px 40px rgba(0,0,0,.7);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+    .game-over-trophy { font-size: 3.5rem; }
+    .game-over-title  { font-size: 2rem; color: #f5d87a; letter-spacing: 2px; }
+    .game-over-sub    { font-size: 1.1rem; color: #c8dcc0; }
+    .go-btns { display: flex; gap: 14px; margin-top: 6px; }
+
+    /* ══════════════════════════════════
+       SCORE HISTORY (running tally)
+    ══════════════════════════════════ */
+    #round-counter {
+      font-size: .8rem;
+      color: rgba(255,255,255,.4);
+      letter-spacing: 1px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ──────────────  TITLE  ────────────── -->
+<div id="title-bar">
+  <h1>⚔&nbsp;WAR&nbsp;⚔</h1>
+</div>
+
+<!-- ══════════════════════════════════
+     START SCREEN
+══════════════════════════════════ -->
+<div id="start-screen">
+  <div class="rules-box">
+    <strong>How to play:</strong><br>
+    Each player flips one card simultaneously — the <strong>higher card</strong> wins both cards.<br><br>
+    If the cards <strong>tie</strong>, it's <strong>WAR</strong>! Each player puts 3 cards face-down,
+    then flips 1 face-up — highest card wins all cards in the pile.<br><br>
+    First player to collect <strong>all 52 cards</strong> wins!
+  </div>
+  <button class="mode-btn" onclick="startGame('pvc')">🤖 &nbsp;Play vs Computer</button>
+  <button class="mode-btn" onclick="startGame('pvp')">👥 &nbsp;Play vs Friend (Hot-seat)</button>
+</div>
+
+<!-- ══════════════════════════════════
+     GAME SCREEN
+══════════════════════════════════ -->
+<div id="game-screen">
+
+  <!-- ── Opponent strip ── -->
+  <div class="player-strip">
+    <div class="player-info">
+      <div class="player-name" id="p2-name">Computer</div>
+      <div class="card-count" id="p2-count">26 cards</div>
+    </div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar" id="p2-bar" style="width:50%"></div>
+    </div>
+    <div class="deck-wrap" id="p2-deck-wrap"></div>
+  </div>
+
+  <!-- ── Battle zone ── -->
+  <div id="battle-zone">
+    <div class="battle-slot">
+      <div id="p2-card-slot"></div>
+      <div class="battle-label" id="p2-battle-label"></div>
+    </div>
+    <div id="vs-marker">VS</div>
+    <div class="battle-slot">
+      <div id="p1-card-slot"></div>
+      <div class="battle-label" id="p1-battle-label"></div>
+    </div>
+  </div>
+
+  <!-- ── War zone ── -->
+  <div id="war-zone">
+    <div id="war-banner">⚔ WAR ⚔</div>
+    <div class="war-row">
+      <div class="war-player-cards">
+        <div class="war-player-label" id="war-p2-label">Computer's war cards</div>
+        <div class="war-cards-row" id="p2-war-row"></div>
+      </div>
+      <div class="war-player-cards">
+        <div class="war-player-label" id="war-p1-label">Your war cards</div>
+        <div class="war-cards-row" id="p1-war-row"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Status ── -->
+  <div id="status-bar">Press <em>Draw Cards</em> to begin!</div>
+  <div id="round-counter"></div>
+
+  <!-- ── Controls ── -->
+  <div id="controls">
+    <button class="btn btn-gold" id="draw-btn" onclick="playRound()">🃏 &nbsp;Draw Cards</button>
+    <button class="btn btn-grey" onclick="newGame()">🔄 &nbsp;New Game</button>
+    <button class="btn btn-red"  onclick="goToMenu()">🏠 &nbsp;Menu</button>
+  </div>
+
+  <!-- ── Player 1 strip ── -->
+  <div class="player-strip">
+    <div class="player-info">
+      <div class="player-name" id="p1-name">You</div>
+      <div class="card-count" id="p1-count">26 cards</div>
+    </div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar" id="p1-bar" style="width:50%"></div>
+    </div>
+    <div class="deck-wrap" id="p1-deck-wrap"></div>
+  </div>
+
+</div><!-- end #game-screen -->
+
+<!-- ══════════════════════════════════
+     GAME-OVER OVERLAY
+══════════════════════════════════ -->
+<div id="game-over-overlay">
+  <div class="game-over-box">
+    <div class="game-over-trophy">🏆</div>
+    <div class="game-over-title" id="go-title">Player Wins!</div>
+    <div class="game-over-sub"   id="go-sub"></div>
+    <div class="go-btns">
+      <button class="btn btn-gold" onclick="newGame()">Play Again</button>
+      <button class="btn btn-grey" onclick="goToMenu()">Main Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     GAME LOGIC
+══════════════════════════════════ -->
+<script>
+  'use strict';
+
+  /* ── Constants ── */
+  const SUITS = ['♠','♥','♦','♣'];
+  const RANKS = ['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
+  const RANK_VAL = Object.fromEntries(RANKS.map((r,i)=>[r,i+2]));
+  const RED_SUITS = new Set(['♥','♦']);
+
+  /* ── State ── */
+  let gameMode   = 'pvc';
+  let p1Deck     = [];
+  let p2Deck     = [];
+  let warPile    = [];
+  let busy       = false;
+  let roundNum   = 0;
+
+  /* ═══════════════════════ DECK HELPERS ═══════════════════════ */
+  function makeDeck() {
+    return SUITS.flatMap(s => RANKS.map(r => ({ s, r, v: RANK_VAL[r] })));
+  }
+  function shuffle(arr) {
+    for (let i = arr.length-1; i > 0; i--) {
+      const j = (Math.random()*(i+1))|0;
+      [arr[i],arr[j]] = [arr[j],arr[i]];
+    }
+    return arr;
+  }
+
+  /* ═══════════════════════ CARD ELEMENTS ═══════════════════════ */
+  function cardEl(card, { mini=false, facedown=false, animClass='' } = {}) {
+    const el = document.createElement('div');
+    const cls = ['card'];
+    if (facedown)  cls.push('facedown');
+    else           cls.push(RED_SUITS.has(card.s) ? 'red' : 'black');
+    if (mini)      cls.push('mini');
+    if (animClass) cls.push(animClass);
+    el.className = cls.join(' ');
+    if (!facedown) {
+      el.innerHTML = `
+        <div class="card-corner-top">${card.r}<br>${card.s}</div>
+        <div class="card-center">${card.s}</div>
+        <div class="card-corner-bot">${card.r}<br>${card.s}</div>`;
+    }
+    return el;
+  }
+
+  /* ── Deck stack visual ── */
+  function renderDeckWrap(id, count) {
+    const wrap = document.getElementById(id);
+    wrap.innerHTML = '';
+    if (count === 0) {
+      const emp = document.createElement('div');
+      emp.className = 'empty-deck';
+      emp.textContent = 'Empty';
+      wrap.appendChild(emp);
+      return;
+    }
+    const layers = Math.min(count, 5);
+    for (let i = 0; i < layers; i++) {
+      const g = document.createElement('div');
+      g.className = 'deck-ghost';
+      g.style.cssText = `top:${-i*2}px;left:${i*2}px;z-index:${i}`;
+      wrap.appendChild(g);
+    }
+  }
+
+  /* ═══════════════════════ UI UPDATES ═══════════════════════ */
+  function updateUI() {
+    const total = 52;
+    document.getElementById('p1-count').textContent = `${p1Deck.length} card${p1Deck.length!==1?'s':''}`;
+    document.getElementById('p2-count').textContent = `${p2Deck.length} card${p2Deck.length!==1?'s':''}`;
+    document.getElementById('p1-bar').style.width = `${(p1Deck.length/total)*100}%`;
+    document.getElementById('p2-bar').style.width = `${(p2Deck.length/total)*100}%`;
+    renderDeckWrap('p1-deck-wrap', p1Deck.length);
+    renderDeckWrap('p2-deck-wrap', p2Deck.length);
+    document.getElementById('round-counter').textContent = roundNum ? `Round ${roundNum}` : '';
+  }
+
+  function setStatus(msg) { document.getElementById('status-bar').innerHTML = msg; }
+  function clearBattle() {
+    document.getElementById('p1-card-slot').innerHTML   = '';
+    document.getElementById('p2-card-slot').innerHTML   = '';
+    document.getElementById('p1-battle-label').textContent = '';
+    document.getElementById('p2-battle-label').textContent = '';
+    document.getElementById('p1-war-row').innerHTML     = '';
+    document.getElementById('p2-war-row').innerHTML     = '';
+    document.getElementById('war-zone').style.display   = 'none';
+  }
+
+  const p1Name = () => gameMode==='pvp' ? 'Player 1' : 'You';
+  const p2Name = () => gameMode==='pvp' ? 'Player 2' : 'Computer';
+
+  /* ═══════════════════════ GAME FLOW ═══════════════════════ */
+  function startGame(mode) {
+    gameMode = mode;
+    document.getElementById('start-screen').style.display = 'none';
+    document.getElementById('game-screen').style.display  = 'flex';
+    document.getElementById('p1-name').textContent = mode==='pvp' ? 'Player 1' : 'You';
+    document.getElementById('p2-name').textContent = mode==='pvp' ? 'Player 2' : 'Computer';
+    document.getElementById('war-p1-label').textContent = (mode==='pvp'?'Player 1':'Your') + ' war cards';
+    document.getElementById('war-p2-label').textContent = (mode==='pvp'?'Player 2':'Computer\'s') + ' war cards';
+    newGame();
+  }
+
+  function newGame() {
+    const deck = shuffle(makeDeck());
+    p1Deck  = deck.slice(0,26);
+    p2Deck  = deck.slice(26);
+    warPile = [];
+    roundNum = 0;
+    busy = false;
+    clearBattle();
+    updateUI();
+    setStatus('Press <em>Draw Cards</em> to begin!');
+    document.getElementById('draw-btn').disabled = false;
+    document.getElementById('game-over-overlay').style.display = 'none';
+  }
+
+  function goToMenu() {
+    document.getElementById('game-over-overlay').style.display = 'none';
+    document.getElementById('game-screen').style.display  = 'none';
+    document.getElementById('start-screen').style.display = 'flex';
+  }
+
+  /* ═══════════════════════ ROUND LOGIC ═══════════════════════ */
+  async function playRound() {
+    if (busy) return;
+    if (checkWin()) return;
+    busy = true;
+    document.getElementById('draw-btn').disabled = true;
+
+    roundNum++;
+    clearBattle();
+    setStatus('');
+
+    // Draw 1 card each
+    const c1 = p1Deck.shift();
+    const c2 = p2Deck.shift();
+    updateUI();
+
+    // Display cards with animation
+    const el1 = cardEl(c1, { animClass: 'anim-from-bot' });
+    const el2 = cardEl(c2, { animClass: 'anim-from-top' });
+    document.getElementById('p1-card-slot').appendChild(el1);
+    document.getElementById('p2-card-slot').appendChild(el2);
+
+    await sleep(650);
+
+    if (c1.v > c2.v) {
+      // P1 wins
+      el1.classList.add('winner-glow');
+      document.getElementById('p1-battle-label').textContent = '✓ Wins!';
+      setStatus(`${p1Name()} wins the round! +${2 + warPile.length} cards`);
+      await sleep(900);
+      giveCardsTo(1, [c1, c2]);
+    } else if (c2.v > c1.v) {
+      // P2 wins
+      el2.classList.add('winner-glow');
+      document.getElementById('p2-battle-label').textContent = '✓ Wins!';
+      setStatus(`${p2Name()} wins the round! +${2 + warPile.length} cards`);
+      await sleep(900);
+      giveCardsTo(2, [c1, c2]);
+    } else {
+      // TIE → WAR
+      warPile.push(c1, c2);
+      await doWar();
+    }
+
+    updateUI();
+    if (!checkWin()) {
+      document.getElementById('draw-btn').disabled = false;
+      busy = false;
+    }
+  }
+
+  /* ── Handle war (recursive if double-war) ── */
+  async function doWar() {
+    document.getElementById('war-zone').style.display = 'flex';
+
+    // Each player puts up to 3 cards face-down
+    const p1WarCount = Math.min(3, p1Deck.length);
+    const p2WarCount = Math.min(3, p2Deck.length);
+
+    const p1fd = p1Deck.splice(0, p1WarCount);
+    const p2fd = p2Deck.splice(0, p2WarCount);
+    warPile.push(...p1fd, ...p2fd);
+    updateUI();
+
+    const p1row = document.getElementById('p1-war-row');
+    const p2row = document.getElementById('p2-war-row');
+
+    // Show face-down war cards
+    p1fd.forEach(() => p1row.appendChild(cardEl(null, { mini:true, facedown:true })));
+    p2fd.forEach(() => p2row.appendChild(cardEl(null, { mini:true, facedown:true })));
+
+    setStatus('⚔ WAR! Cards going down…');
+    await sleep(900);
+
+    // Check if anyone is out of cards before the reveal
+    if (p1Deck.length === 0 || p2Deck.length === 0) {
+      // Whoever has fewer cards can't fight — whoever has more wins the war pile
+      const winner = p1Deck.length > 0 ? 1 : 2;
+      setStatus(`${winner===1 ? p1Name() : p2Name()} wins the war (opponent out of cards)!`);
+      await sleep(600);
+      giveCardsTo(winner, []);
+      return;
+    }
+
+    // Flip the final reveal cards
+    const cr1 = p1Deck.shift();
+    const cr2 = p2Deck.shift();
+    warPile.push(cr1, cr2);
+    updateUI();
+
+    const el1m = cardEl(cr1, { mini:true });
+    const el2m = cardEl(cr2, { mini:true });
+    p1row.appendChild(el1m);
+    p2row.appendChild(el2m);
+
+    // Also show big in the battle zone
+    document.getElementById('p1-card-slot').innerHTML = '';
+    document.getElementById('p2-card-slot').innerHTML = '';
+    const big1 = cardEl(cr1, { animClass:'anim-from-bot' });
+    const big2 = cardEl(cr2, { animClass:'anim-from-top' });
+    document.getElementById('p1-card-slot').appendChild(big1);
+    document.getElementById('p2-card-slot').appendChild(big2);
+
+    setStatus(`⚔ Battle card reveal! ${cr1.r}${cr1.s} vs ${cr2.r}${cr2.s}`);
+    await sleep(700);
+
+    if (cr1.v > cr2.v) {
+      big1.classList.add('winner-glow');
+      el1m.classList.add('winner-glow');
+      document.getElementById('p1-battle-label').textContent = '⚔ War Winner!';
+      setStatus(`${p1Name()} wins the war! +${warPile.length} cards`);
+      await sleep(1000);
+      giveCardsTo(1, []);
+    } else if (cr2.v > cr1.v) {
+      big2.classList.add('winner-glow');
+      el2m.classList.add('winner-glow');
+      document.getElementById('p2-battle-label').textContent = '⚔ War Winner!';
+      setStatus(`${p2Name()} wins the war! +${warPile.length} cards`);
+      await sleep(1000);
+      giveCardsTo(2, []);
+    } else {
+      // DOUBLE WAR
+      setStatus('⚔⚔ DOUBLE WAR!! ⚔⚔');
+      await sleep(700);
+      warPile.push();  // already accumulated
+      await doWar();
+    }
+  }
+
+  /* ── Give accumulated cards to winner ── */
+  function giveCardsTo(player, extra) {
+    const won = shuffle([...warPile, ...extra]);
+    warPile = [];
+    if (player === 1) p1Deck.push(...won);
+    else              p2Deck.push(...won);
+  }
+
+  /* ── Check for game-over ── */
+  function checkWin() {
+    if (p1Deck.length === 52) {
+      showGameOver(p1Name(), 'collected all 52 cards!');
+      return true;
+    }
+    if (p2Deck.length === 52) {
+      showGameOver(p2Name(), 'collected all 52 cards!');
+      return true;
+    }
+    if (p1Deck.length === 0) {
+      showGameOver(p2Name(), `${p1Name()} has no cards left.`);
+      return true;
+    }
+    if (p2Deck.length === 0) {
+      showGameOver(p1Name(), `${p2Name()} has no cards left.`);
+      return true;
+    }
+    return false;
+  }
+
+  function showGameOver(winner, sub) {
+    document.getElementById('go-title').textContent = `${winner} Wins! 🏆`;
+    document.getElementById('go-sub').textContent   = sub;
+    document.getElementById('game-over-overlay').style.display = 'flex';
+    document.getElementById('draw-btn').disabled = true;
+  }
+
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+</script>
+</body>
+</html>
